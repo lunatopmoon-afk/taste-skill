@@ -4,6 +4,7 @@ import { Environment, Lightformer, OrbitControls } from '@react-three/drei'
 import { Bloom, EffectComposer } from '@react-three/postprocessing'
 import * as THREE from 'three'
 import { LedFrame } from './LedFrame.jsx'
+import { LOW_POWER } from './Intro.jsx'
 import { useWallTexture } from './GalleryWall.jsx'
 
 // Con el auto fuera del cuadro, las ruedas delanteras siguen al cursor.
@@ -41,11 +42,25 @@ export function FrameViewer({
   onToggleOpen,
 }) {
   const wall = useWallTexture()
+  // Si el teléfono se queda sin memoria de video y pierde el 3D, se vuelve a crear solo
+  const [glKey, setGlKey] = useState(0)
   return (
     <Canvas
+      key={glKey}
       shadows
       frameloop={paused ? 'never' : 'always'}
-      dpr={[1, 3]}
+      // en teléfono/tablet a 2x como máximo: a 3x con bloom el iPhone se quedaba sin memoria
+      dpr={[1, LOW_POWER ? 2 : 3]}
+      onCreated={({ gl }) => {
+        gl.domElement.addEventListener(
+          'webglcontextlost',
+          (e) => {
+            e.preventDefault()
+            setTimeout(() => setGlKey((k) => k + 1), 300)
+          },
+          { once: true },
+        )
+      }}
       camera={{ position: [0, 0, 7.6], fov: 38 }}
       gl={{
         antialias: true,
@@ -123,9 +138,11 @@ export function FrameViewer({
           scale={[3, 6, 1]}
         />
       </Environment>
-      <EffectComposer multisampling={4}>
-        <Bloom mipmapBlur luminanceThreshold={1} intensity={1.1} radius={0.7} />
-      </EffectComposer>
+      {!LOW_POWER && (
+        <EffectComposer multisampling={4}>
+          <Bloom mipmapBlur luminanceThreshold={1} intensity={1.1} radius={0.7} />
+        </EffectComposer>
+      )}
     </Canvas>
   )
 }
