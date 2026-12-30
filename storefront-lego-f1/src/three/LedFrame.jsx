@@ -1040,8 +1040,10 @@ export function LedFrame({
     emptyMat.color.setScalar(glow * 0.95)
     cutoutMat.color.setScalar(glow * 0.95)
     posterMat.color.setScalar(glow * 0.95)
-    treadMat.emissiveIntensity = glow * 0.92
-    treadMat.color.setScalar(glow * 0.22)
+    if (!treadMat.userData.plain) {
+      treadMat.emissiveIntensity = glow * 0.92
+      treadMat.color.setScalar(glow * 0.22)
+    }
     if (glossMat.current) {
       gloss.offset.x = THREE.MathUtils.damp(gloss.offset.x, -pointer.x * 0.35 + 0.1, 3, dt)
       glossMat.current.opacity = THREE.MathUtils.damp(
