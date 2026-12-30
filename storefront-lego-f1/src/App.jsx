@@ -106,15 +106,14 @@ export default function App() {
       {/* HERO: la pared con los cuadros en 3D */}
       {/* svh: altura fija aunque la barra del navegador del celular aparezca o se esconda */}
       <section className="relative h-[100svh] min-h-[620px] overflow-hidden">
+        {/* Con el visor de un cuadro abierto, la pared se desmonta para liberar la memoria de
+            video: en el celular, dos escenas 3D a la vez hacían que el visor no cargara */}
         <Suspense fallback={<div className="absolute inset-0 bg-asphalt" />}>
-          <div className="absolute inset-0">
-            <GalleryWall
-              products={products}
-              onActiveChange={setActive}
-              onSelect={setSelected}
-              paused={Boolean(selected)}
-            />
-          </div>
+          {!selected && (
+            <div className="absolute inset-0">
+              <GalleryWall products={products} onActiveChange={setActive} onSelect={setSelected} />
+            </div>
+          )}
         </Suspense>
 
         <motion.div
