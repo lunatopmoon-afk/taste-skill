@@ -48,8 +48,6 @@ export default function App() {
   const [selected, setSelected] = useState(null)
   const [cartOpen, setCartOpen] = useState(false)
   // Entrada animada del hero: el texto aparece cuando termina
-  const [introDone, setIntroDone] = useState(false)
-  const [skipIntro, setSkipIntro] = useState(false)
   // Largada (semáforo) al abrir: los autos caen cuando se apagan las luces
   const { cart, busy, error, add, setQuantity } = useCart()
 
@@ -107,35 +105,20 @@ export default function App() {
 
       {/* HERO: la pared con los cuadros en 3D */}
       {/* svh: altura fija aunque la barra del navegador del celular aparezca o se esconda */}
-      {/* mientras carga el 3D se ve la misma pista difuminada que hay detrás de los autos */}
-      <section
-        className="relative h-[100svh] min-h-[620px] overflow-hidden bg-asphalt bg-cover bg-center"
-        style={{ backgroundImage: 'url(/cuadros/pista.webp)' }}
-      >
-        <Suspense fallback={null}>
+      <section className="relative h-[100svh] min-h-[620px] overflow-hidden">
+        <Suspense fallback={<div className="absolute inset-0 bg-asphalt" />}>
           <div className="absolute inset-0">
             <GalleryWall
               products={products}
               onActiveChange={setActive}
               onSelect={setSelected}
-              onIntroDone={() => setIntroDone(true)}
-              skipIntro={skipIntro}
               paused={Boolean(selected)}
             />
           </div>
         </Suspense>
 
-        {!introDone && (
-          <button
-            onClick={() => setSkipIntro(true)}
-            className="glass absolute right-5 top-24 z-10 rounded-full px-4 py-2 font-mono text-[11px] uppercase tracking-widest text-dim transition hover:text-chalk md:right-10"
-          >
-            Saltar intro
-          </button>
-        )}
         <motion.div
           className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-asphalt via-asphalt/80 to-transparent px-5 pb-8 pt-24 md:px-10 md:pb-10"
-          // el texto se ve desde que abre la página; los autos caen en el espacio negro de arriba
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
