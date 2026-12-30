@@ -1,14 +1,14 @@
-import { Suspense, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Environment, Lightformer, PerformanceMonitor } from '@react-three/drei'
 import { Bloom, EffectComposer } from '@react-three/postprocessing'
 import * as THREE from 'three'
-import { LedFrame, FRAME_W, FRAME_H, INNER_H } from './LedFrame.jsx'
-import { IntroCars, INTRO, LOW_POWER } from './Intro.jsx'
+import { LedFrame, FRAME_W, FRAME_H } from './LedFrame.jsx'
+import { INTRO, LOW_POWER } from './Intro.jsx'
 import { useTexture } from '@react-three/drei'
 import { MODELS } from '../lib/models.js'
 
-// Precarga de todas las imágenes de la entrada y los cuadros, en cuanto carga la página
+// Precarga de las imágenes de los cuadros, en cuanto carga la página
 const SMALL = typeof window !== 'undefined' && Math.min(window.innerWidth, window.innerHeight) < 700
 Object.values(MODELS).forEach((m) =>
   [
@@ -17,15 +17,13 @@ Object.values(MODELS).forEach((m) =>
     m.posterEmpty,
     m.shadow,
     SMALL ? m.cutout : m.cutout4k,
-    m.realCar,
   ]
     .filter(Boolean)
     .forEach((url) => useTexture.preload(url)),
 )
 
-// Pared de la galería. Al entrar corre la secuencia de Intro.jsx: autos reales que caen,
-// estallan en piezas LEGO, se rearman, los cuadros llegan desde el fondo, el LEGO encaja
-// y se prenden las tres luces a la vez. Luego, pasar el cursor gira el cuadro a los lados.
+// Pared de la galería: los tres cuadros ya colgados y con la luz prendida desde que abre la
+// página. Pasar el cursor gira el cuadro a los lados.
 
 const GAP = 1.3
 const SPACING = FRAME_W + GAP
@@ -56,40 +54,10 @@ export function useWallTexture() {
 const clamp01 = (v) => Math.min(1, Math.max(0, v))
 const span = (t, a, b) => clamp01((t - a) / (b - a))
 const easeOutCubic = (p) => 1 - Math.pow(1 - p, 3)
-const easeInOutCubic = (p) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2)
-
-const REDUCED_MOTION =
-  typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
 // Separación entre cuadros: en pantallas verticales (celular) van más juntos para que quepan los tres
 function spacingFor(aspect) {
   return FRAME_W + (aspect < 1 ? 0.3 : GAP)
-}
-
-// Un solo reloj para toda la entrada (ver Intro.jsx). Con "reducir movimiento" se salta.
-// Para revisar la entrada cuadro a cuadro: ?introT=4.2 congela el reloj en ese segundo
-const FROZEN_T =
-  typeof window !== 'undefined'
-    ? parseFloat(new URLSearchParams(window.location.search).get('introT'))
-    : NaN
-
-function Timeline({ timeline, onDone }) {
-  const fired = useRef(false)
-  useFrame((_, rawDt) => {
-    const tl = timeline.current
-    if (!Number.isNaN(FROZEN_T)) {
-      tl.t = FROZEN_T
-      return
-    }
-    // tiempo real: aunque un cuadro tarde, la animación sigue a su velocidad (sin cámara lenta
-    // ni tirones). Solo se limitan pausas largas, como la subida inicial de texturas 4K.
-    tl.t += Math.min(rawDt, 0.1)
-    if (!fired.current && tl.t >= INTRO.done) {
-      fired.current = true
-      onDone?.()
-    }
-  })
-  return null
 }
 
 function HangingFrame({
@@ -106,7 +74,7 @@ function HangingFrame({
   const arrive = useRef()
   const ref = useRef()
   const [hovered, setHovered] = useState(false)
-  const [showCar, setShowCar] = useState(REDUCED_MOTION)
+  const showCar = true
 
   useFrame(({ pointer }, rawDt) => {
     const dt = Math.min(rawDt, 1 / 30)
@@ -117,7 +85,6 @@ function HangingFrame({
     a.visible = p > 0
     a.position.z = THREE.MathUtils.lerp(-26, 0, p)
     a.rotation.y = (1 - p) * 0.5 * (index - 1)
-    if (!showCar && t >= INTRO.integrated) setShowCar(true)
 
     const g = ref.current
     // Al pasar el cursor el cuadro gira solo de izquierda a derecha, para ver las llantas
@@ -177,33 +144,20 @@ function cameraLayout(size, fovDeg, total, spacing) {
   return { dist, baseY }
 }
 
-function CameraRig({ total, spacing, timeline }) {
+function CameraRig({ total, spacing }) {
   const { camera, size, scene } = useThree()
+  const placed = useRef(false)
   useFrame(({ pointer }, dt) => {
     const { dist, baseY } = cameraLayout(size, camera.fov, total, spacing)
-
-    // Entrada: la cámara se acerca despacio durante toda la secuencia y tiembla en el estallido
-    const t = timeline.current.t
-    const push = 1 + 0.22 * (1 - easeOutCubic(span(t, 0, INTRO.framesSet)))
-    // mientras los autos se rompen, la cámara se mete hacia ellos (como en el video)
-    const dive =
-      1 -
-      0.12 *
-        easeInOutCubic(span(t, INTRO.burst, INTRO.burst + INTRO.dissolve)) *
-        (1 - easeInOutCubic(span(t, INTRO.reform, INTRO.reformed)))
-    const hit = t > INTRO.burst ? Math.exp(-(t - INTRO.burst) * 7) * 0.5 : 0
-    const land = t > INTRO.integrated ? Math.exp(-(t - INTRO.integrated) * 12) : 0
-    const shake = (hit * 0.12 + land * 0.04) * Math.sin(t * 70)
-
+    // Primer cuadro: la cámara ya en su lugar (sin acercamiento al abrir la página)
+    if (!placed.current) {
+      placed.current = true
+      camera.position.set(0, baseY, dist)
+    }
     // Cámara de frente y a la altura de los cuadros: todos quedan derechos y en línea
-    camera.position.x = THREE.MathUtils.damp(camera.position.x, pointer.x * 0.12 + shake, 2.5, dt)
-    camera.position.y = THREE.MathUtils.damp(
-      camera.position.y,
-      baseY + pointer.y * 0.08 + shake * 0.6,
-      2.5,
-      dt,
-    )
-    camera.position.z = THREE.MathUtils.damp(camera.position.z, dist * push * dive, 3, dt)
+    camera.position.x = THREE.MathUtils.damp(camera.position.x, pointer.x * 0.12, 2.5, dt)
+    camera.position.y = THREE.MathUtils.damp(camera.position.y, baseY + pointer.y * 0.08, 2.5, dt)
+    camera.position.z = THREE.MathUtils.damp(camera.position.z, dist, 3, dt)
     camera.lookAt(camera.position.x, camera.position.y, 0)
     // La niebla se mide desde la cámara: lo que está detrás de la pared se funde con el negro
     if (scene.fog) {
@@ -214,37 +168,7 @@ function CameraRig({ total, spacing, timeline }) {
   return null
 }
 
-// Fondo de pista nocturna difuminada (las tres estelas con los colores de los equipos):
-// se ve mientras caen los autos, para que desde el primer segundo se sepa que es F1.
-// Es el mismo archivo que usa la página mientras carga el 3D, así no hay salto.
-export const TRACK_BG = '/cuadros/pista.webp'
-const TRACK_ASPECT = 16 / 9
-useTexture.preload(TRACK_BG)
-function TrackBackdrop() {
-  const tex = useTexture(TRACK_BG)
-  const scene = useThree((state) => state.scene)
-  const size = useThree((state) => state.size)
-  useLayoutEffect(() => {
-    tex.colorSpace = THREE.SRGBColorSpace
-    // como background-size: cover
-    const a = size.width / size.height
-    if (a > TRACK_ASPECT) {
-      tex.repeat.set(1, TRACK_ASPECT / a)
-      tex.offset.set(0, (1 - TRACK_ASPECT / a) / 2)
-    } else {
-      tex.repeat.set(a / TRACK_ASPECT, 1)
-      tex.offset.set((1 - a / TRACK_ASPECT) / 2, 0)
-    }
-    tex.needsUpdate = true
-    scene.background = tex
-    return () => {
-      scene.background = new THREE.Color('#060607')
-    }
-  }, [tex, scene, size])
-  return null
-}
-
-// La pared negra cubre la pista con un fundido mientras llegan los cuadros
+// Pared de fondo detrás de los cuadros
 function Wall({ timeline }) {
   const wall = useWallTexture()
   const ref = useRef()
@@ -263,34 +187,18 @@ function Wall({ timeline }) {
   )
 }
 
-function Frames({ products, onActiveChange, onSelect, onIntroDone, skip }) {
+function Frames({ products, onActiveChange, onSelect }) {
   const size = useThree((state) => state.size)
-  const fov = useThree((state) => state.camera.fov)
   const spacing = spacingFor(size.width / size.height)
-  const layout = cameraLayout(size, fov, products.length, spacing)
-  const timeline = useRef({ t: REDUCED_MOTION ? INTRO.integrated : 0 })
-  const [lightsOn, setLightsOn] = useState(false)
-  const [interactive, setInteractive] = useState(false)
+  // Sin animación de entrada: el reloj arranca ya al final, así los tres cuadros aparecen
+  // colgados y con la luz prendida apenas abre la página
+  const timeline = useRef({ t: INTRO.done })
   const xs = products.map((_, i) => (i - (products.length - 1) / 2) * spacing)
-  const sizes = products.map((p) => [INNER_H * (p.model.posterAspect ?? 0.6), INNER_H])
-
-  // Las tres luces se prenden juntas cuando los tres LEGO ya encajaron en su cuadro:
-  // una sola subida suave de medio segundo, calculada del reloj de la entrada (no oscila)
-  const light = useMemo(() => ({ current: 0 }), [])
-  useFrame(() => {
-    const p = Math.min(1, Math.max(0, (timeline.current.t - INTRO.lights) / 0.5))
-    light.current = p * p * (3 - 2 * p)
-    if (skip && timeline.current.t < INTRO.integrated) timeline.current.t = INTRO.integrated
-    if (!lightsOn && timeline.current.t >= INTRO.lights) setLightsOn(true)
-  })
+  const light = useMemo(() => ({ current: 1 }), [])
 
   return (
     <>
       <Wall timeline={timeline} />
-      {/* aparte: es liviana y se ve antes de que terminen de cargar los cuadros */}
-      <Suspense fallback={null}>
-        <TrackBackdrop />
-      </Suspense>
       <Suspense fallback={null}>
         {products.map((p, i) => (
           <HangingFrame
@@ -300,30 +208,14 @@ function Frames({ products, onActiveChange, onSelect, onIntroDone, skip }) {
             x={xs[i]}
             onHover={onActiveChange}
             onSelect={onSelect}
-            lightsOn={lightsOn}
+            lightsOn
             light={light}
             timeline={timeline}
-            interactive={interactive}
+            interactive
           />
         ))}
-        {!REDUCED_MOTION && (
-          <IntroCars
-            products={products}
-            xs={xs}
-            sizes={sizes}
-            layout={layout}
-            timeline={timeline}
-          />
-        )}
-        <Timeline
-          timeline={timeline}
-          onDone={() => {
-            setInteractive(true)
-            onIntroDone?.()
-          }}
-        />
       </Suspense>
-      <CameraRig total={products.length} spacing={spacing} timeline={timeline} />
+      <CameraRig total={products.length} spacing={spacing} />
     </>
   )
 }
@@ -333,8 +225,6 @@ export function GalleryWall({
   products,
   onActiveChange,
   onSelect,
-  onIntroDone,
-  skipIntro = false,
   paused = false,
 }) {
   // Resolución completa de la pantalla: 3x en teléfono (lienzo pequeño), 2x en iPad, hasta
@@ -385,8 +275,6 @@ export function GalleryWall({
         products={products}
         onActiveChange={onActiveChange}
         onSelect={onSelect}
-        onIntroDone={onIntroDone}
-        skip={skipIntro}
       />
 
       <Environment resolution={256}>
