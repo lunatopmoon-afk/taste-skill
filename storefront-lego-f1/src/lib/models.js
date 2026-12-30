@@ -61,7 +61,7 @@ export const MODELS = {
       stripes: '#c7ccd1',
     },
     photos: ['/cuadros/mercedes-lateral-2k.webp'],
-    // galería de fotos reales del auto (se muestra en el visor junto a las de Shopify)
+    // galería del visor: si existe, son las únicas fotos que se muestran del auto
     gallery: ['/galeria/mercedes-1.webp', '/galeria/mercedes-2.webp', '/galeria/mercedes-3.webp'],
   },
   redbull: {
@@ -113,8 +113,8 @@ export const MODELS = {
       stripes: '#e3261d',
     },
     photos: ['/cuadros/redbull-lateral-2k.webp'],
-    // galería de fotos reales del auto (se muestra en el visor junto a las de Shopify)
-    gallery: ['/galeria/redbull-1.webp', '/galeria/redbull-2.webp', '/galeria/redbull-3.webp', '/galeria/redbull-4.webp', '/galeria/redbull-5.webp'],
+    // galería del visor: si existe, son las únicas fotos que se muestran del auto
+    gallery: ['/galeria/redbull-1.webp', '/galeria/redbull-2.webp', '/galeria/redbull-3.webp'],
   },
   ferrari: {
     key: 'ferrari',
@@ -164,8 +164,8 @@ export const MODELS = {
       stripes: '#f4f4f4',
     },
     photos: ['/cuadros/ferrari-lateral-2k.webp'],
-    // galería de fotos reales del auto (se muestra en el visor junto a las de Shopify)
-    gallery: ['/galeria/ferrari-1.webp', '/galeria/ferrari-2.webp'],
+    // galería del visor: si existe, son las únicas fotos que se muestran del auto
+    gallery: ['/galeria/ferrari-1.webp', '/galeria/ferrari-2.webp', '/galeria/ferrari-3.webp'],
   },
 }
 
