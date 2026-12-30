@@ -73,8 +73,8 @@ export function ProductModal({ product, onClose, onAdd, busy }) {
     : undefined
   const showVariants = product.variants.length > 1
   const photos = useMemo(() => {
-    const base = product.images?.length ? product.images : product.model.photos
-    return [...new Set([...base, ...(product.model.gallery ?? [])])]
+    if (product.model.gallery?.length) return product.model.gallery
+    return product.images?.length ? product.images : product.model.photos
   }, [product.images, product.model])
   // Al abrir se ven las fotos del producto; el 3D se abre con el botón "Ver en 3D"
   const [view, setView] = useState(photos.length ? 'photos' : '3d')
