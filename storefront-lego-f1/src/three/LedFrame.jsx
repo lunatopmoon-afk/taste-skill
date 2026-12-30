@@ -651,7 +651,7 @@ function PhotoPoster({
         silhouetteMat.needsUpdate = true
       }
     }
-    if (treadMat) {
+    if (treadMat && !treadMat.userData.plain) {
       treadMat.map = texture
       treadMat.emissiveMap = texture
       treadMat.needsUpdate = true
@@ -868,16 +868,25 @@ export function LedFrame({
     return mat
   }, [])
   // Banda de rodadura: misma foto y mismo brillo que el póster, sin sombreado de costados
-  const treadMat = useMemo(
-    () =>
-      new THREE.MeshStandardMaterial({
-        toneMapped: false,
-        emissive: '#ffffff',
-        roughness: 0.75,
+  // Con plainTires: goma negra mate de verdad (la foto real no se ve bien sobre la llanta)
+  const treadMat = useMemo(() => {
+    if (model.plainTires) {
+      const mat = new THREE.MeshStandardMaterial({
+        color: '#0a0a0b',
+        roughness: 0.9,
+        envMapIntensity: 0.25,
         metalness: 0,
-      }),
-    [],
-  )
+      })
+      mat.userData.plain = true
+      return mat
+    }
+    return new THREE.MeshStandardMaterial({
+      toneMapped: false,
+      emissive: '#ffffff',
+      roughness: 0.75,
+      metalness: 0,
+    })
+  }, [model.plainTires])
   const sideMat = useMemo(() => {
     const tex = sidewallTexture(model.tires ?? '#f2c40c', model.wheelCover)
     return new THREE.MeshStandardMaterial({

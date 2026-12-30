@@ -12,8 +12,9 @@ const WARM_HALO = '#ffbf6e'
 export const MODELS = {
   mercedes: {
     key: 'mercedes',
-    // Foto real del cuadro, recortada por dentro de la línea de luz y escalada a 4K
-    poster: '/cuadros/mercedes-4k.webp', // 4K (escalada con IA desde la foto original)
+    // El auto sale de la foto real del cuadro armado (alineado a las capas 3D) sobre el
+    // fondo limpio del póster
+    poster: '/cuadros/mercedes-4k.webp',
     posterSmall: '/cuadros/mercedes-2k.webp', // versión liviana para celular
     // Foto real de costado (sin línea de luz interior, con la luz cálida en la pared), 4K
     sidePhoto: '/cuadros/mercedes-lateral-4k.webp',
@@ -28,11 +29,12 @@ export const MODELS = {
     realAspect: 0.3571,
     posterEmpty: '/cuadros/mercedes-vacio.webp',
     // Llantas 3D: [centro x, centro y, ancho, alto] en fracción del póster (y desde arriba)
+    // (medidas sobre la foto real del cuadro armado)
     wheels: [
-      [0.3045, 0.234, 0.1038, 0.112],
-      [0.6963, 0.234, 0.1004, 0.112],
-      [0.304, 0.7622, 0.111, 0.1064],
-      [0.6945, 0.7622, 0.1082, 0.1064],
+      [0.3071, 0.2295, 0.1123, 0.127],
+      [0.6853, 0.2307, 0.1141, 0.1221],
+      [0.2966, 0.7507, 0.095, 0.1099],
+      [0.6967, 0.7513, 0.095, 0.1086],
     ],
     posterAspect: 0.6955,
     match: /(mercedes|amg|w14|petronas)/i,
@@ -44,8 +46,9 @@ export const MODELS = {
       'El W14 negro con detalles turquesa, montado sobre fondo verde petróleo. Marco negro con retroiluminación cálida que baña la pared.',
     backdrop: { center: '#1d8a84', mid: '#0d4a48', edge: '#041615' },
     led: { border: '#5ff5e6', halo: WARM_HALO, haloStrength: 1 },
-    // ruedas del LEGO real: goma negra lisa, tapa negra y centro verde
+    // ruedas del cuadro real: goma negra mate lisa (sin letras), tapa negra y centro verde
     wheelCover: { hub: '#7fcf5a' },
+    plainTires: true,
     tires: '#f2c40c',
     engine: 'mercedes',
     livery: {
