@@ -9,12 +9,13 @@ import {
   Images,
   Lightbulb,
   LightbulbFilament,
-  ShoppingBagOpen,
+  WhatsappLogo,
   SteeringWheel,
   Wind,
   X,
 } from '@phosphor-icons/react'
 import { formatMoney } from '../lib/shopify.js'
+import { PAYMENT_METHODS, orderMessage, whatsappLink } from '../lib/whatsapp.js'
 
 const SMALL_SCREEN =
   typeof window !== 'undefined' && Math.min(window.innerWidth, window.innerHeight) < 700
@@ -46,7 +47,8 @@ function Toggle({ on, onClick, iconOn, iconOff, labelOn, labelOff }) {
   )
 }
 
-export function ProductModal({ product, onClose, onAdd, busy }) {
+export function ProductModal({ product, onClose }) {
+  const [method, setMethod] = useState(PAYMENT_METHODS[0])
   const [variantId, setVariantId] = useState(product.variants[0]?.id)
   const [open, setOpen] = useState(false)
   const [ledOn, setLedOn] = useState(true)
@@ -360,14 +362,48 @@ export function ProductModal({ product, onClose, onAdd, busy }) {
               Ver en 3D
             </button>
           )}
-          <button
-            onClick={() => onAdd(product, variant)}
-            disabled={busy || !variant?.availableForSale}
-            className="mt-2 flex items-center justify-center gap-2 rounded-full btn-gold px-6 py-4 text-sm font-semibold active:scale-[0.98] disabled:opacity-50"
+          {/* Compra por WhatsApp: elige el método de pago y se abre el chat con el pedido */}
+          <fieldset className="mt-2">
+            <legend className="mb-3 font-mono text-xs uppercase tracking-widest text-dim">
+              ¿Cómo quieres pagar?
+            </legend>
+            <div className="flex flex-wrap gap-2">
+              {PAYMENT_METHODS.map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => setMethod(m)}
+                  aria-pressed={method === m}
+                  className={`rounded-full border px-4 py-2 text-sm font-medium transition active:scale-[0.98] ${
+                    method === m
+                      ? 'border-signal bg-signal text-asphalt'
+                      : 'border-line text-chalk hover:border-chalk'
+                  }`}
+                >
+                  {m}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+          <a
+            href={whatsappLink(
+              orderMessage({
+                title: product.title,
+                price: formatMoney(variant?.price ?? product.price),
+                finish,
+                method,
+              }),
+            )}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center justify-center gap-2 rounded-full btn-gold px-6 py-4 text-sm font-semibold active:scale-[0.98]"
           >
-            <ShoppingBagOpen size={18} weight="bold" />
-            {variant?.availableForSale ? 'Agregar al carrito' : 'Agotado'}
-          </button>
+            <WhatsappLogo size={20} weight="bold" />
+            Comprar por WhatsApp
+          </a>
+          <p className="text-center text-xs text-dim">
+            Te atendemos por WhatsApp y te confirmamos el pago y el envío.
+          </p>
         </div>
       </aside>
     </motion.div>

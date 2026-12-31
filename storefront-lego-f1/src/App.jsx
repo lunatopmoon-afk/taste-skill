@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import {
   Cube,
@@ -6,13 +6,12 @@ import {
   LightbulbFilament,
   PuzzlePiece,
   ShieldCheck,
-  ShoppingBag,
+  WhatsappLogo,
 } from '@phosphor-icons/react'
 import { fetchCatalog, formatMoney, isShopifyConfigured } from './lib/shopify.js'
 import { DEMO_PRODUCTS } from './lib/demoProducts.js'
-import { useCart } from './lib/useCart.js'
+import { whatsappLink } from './lib/whatsapp.js'
 import { ProductModal } from './components/ProductModal.jsx'
-import { CartDrawer } from './components/CartDrawer.jsx'
 
 const GalleryWall = lazy(() =>
   import('./three/GalleryWall.jsx').then((m) => ({ default: m.GalleryWall })),
@@ -36,7 +35,7 @@ const SPECS = [
 const PERKS = [
   [PuzzlePiece, 'Ármalo tú mismo', 'Disfruta el armado pieza por pieza'],
   [LightbulbFilament, 'Luz LED incluida', 'Retroiluminación cálida'],
-  [ShieldCheck, 'Pago seguro', 'Tarjeta de crédito y PayPal'],
+  [ShieldCheck, 'Compra por WhatsApp', 'PayPal, Binance, Zinli, Wally y Zelle'],
   [GlobeHemisphereWest, 'Envíos internacionales', 'Embalaje protegido'],
 ]
 
@@ -46,10 +45,8 @@ export default function App() {
   const [loadError, setLoadError] = useState(null)
   const [active, setActive] = useState(0)
   const [selected, setSelected] = useState(null)
-  const [cartOpen, setCartOpen] = useState(false)
   // Entrada animada del hero: el texto aparece cuando termina
   // Largada (semáforo) al abrir: los autos caen cuando se apagan las luces
-  const { cart, busy, error, add, setQuantity } = useCart()
 
   useEffect(() => {
     fetchCatalog()
@@ -63,15 +60,6 @@ export default function App() {
       })
       .catch((e) => setLoadError(e.message))
   }, [])
-
-  const handleAdd = useCallback(
-    async (product, variant) => {
-      await add(product, variant)
-      setSelected(null)
-      setCartOpen(true)
-    },
-    [add],
-  )
 
   const current = products[active] ?? products[0]
 
@@ -88,18 +76,15 @@ export default function App() {
           <a href="#detalles" className="hidden text-dim transition hover:text-chalk sm:block">
             Detalles
           </a>
-          <button
-            onClick={() => setCartOpen(true)}
-            className="glass relative grid size-11 place-items-center rounded-full transition hover:border-signal"
-            aria-label="Abrir carrito"
+          <a
+            href={whatsappLink('Hola, quiero información sobre los cuadros F1.')}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="glass grid size-11 place-items-center rounded-full transition hover:border-signal"
+            aria-label="Escríbenos por WhatsApp"
           >
-            <ShoppingBag size={18} />
-            {cart?.totalQuantity > 0 && (
-              <span className="absolute -right-1 -top-1 grid size-5 place-items-center rounded-full bg-signal font-mono text-[10px] font-bold text-asphalt">
-                {cart.totalQuantity}
-              </span>
-            )}
-          </button>
+            <WhatsappLogo size={20} />
+          </a>
         </nav>
       </header>
 
@@ -305,17 +290,19 @@ export default function App() {
             <a href="#detalles" className="text-dim transition hover:text-chalk">
               Ficha técnica
             </a>
-            <button
-              onClick={() => setCartOpen(true)}
-              className="text-left text-dim transition hover:text-chalk"
+            <a
+              href={whatsappLink('Hola, quiero información sobre los cuadros F1.')}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-dim transition hover:text-chalk"
             >
-              Carrito
-            </button>
+              WhatsApp
+            </a>
           </nav>
           <div className="grid content-start gap-2 text-sm">
             <p className="mb-1 font-mono text-xs uppercase tracking-widest text-signal">Compra</p>
             <p className="flex items-center gap-2 text-dim">
-              <ShieldCheck size={16} className="text-signal" /> Pago seguro con tarjeta de crédito y PayPal
+              <ShieldCheck size={16} className="text-signal" /> Compra por WhatsApp · PayPal, Binance, Zinli, Wally y Zelle
             </p>
             <p className="flex items-center gap-2 text-dim">
               <GlobeHemisphereWest size={16} className="text-signal" /> Envíos internacionales
@@ -339,20 +326,7 @@ export default function App() {
           <ProductModal
             key={selected.id}
             product={selected}
-            busy={busy}
-            onAdd={handleAdd}
             onClose={() => setSelected(null)}
-          />
-        )}
-      </AnimatePresence>
-      <AnimatePresence>
-        {cartOpen && (
-          <CartDrawer
-            cart={cart}
-            busy={busy}
-            error={error}
-            onQuantity={setQuantity}
-            onClose={() => setCartOpen(false)}
           />
         )}
       </AnimatePresence>
