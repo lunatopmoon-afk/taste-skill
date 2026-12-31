@@ -9,7 +9,7 @@ import {
   Images,
   Lightbulb,
   LightbulbFilament,
-  WhatsappLogo,
+  ShoppingBagOpen,
   SteeringWheel,
   Wind,
   X,
@@ -48,7 +48,8 @@ function Toggle({ on, onClick, iconOn, iconOff, labelOn, labelOff }) {
 }
 
 export function ProductModal({ product, onClose }) {
-  const [method, setMethod] = useState(PAYMENT_METHODS[0])
+  // Comprar → elige método de pago → se abre WhatsApp con el pedido
+  const [choosingPay, setChoosingPay] = useState(false)
   const [variantId, setVariantId] = useState(product.variants[0]?.id)
   const [open, setOpen] = useState(false)
   const [ledOn, setLedOn] = useState(true)
@@ -362,48 +363,54 @@ export function ProductModal({ product, onClose }) {
               Ver en 3D
             </button>
           )}
-          {/* Compra por WhatsApp: elige el método de pago y se abre el chat con el pedido */}
-          <fieldset className="mt-2">
-            <legend className="mb-3 font-mono text-xs uppercase tracking-widest text-dim">
-              ¿Cómo quieres pagar?
-            </legend>
-            <div className="flex flex-wrap gap-2">
-              {PAYMENT_METHODS.map((m) => (
+          {/* Comprar: primero elige el método de pago; al tocarlo se abre WhatsApp con el pedido */}
+          {choosingPay ? (
+            <div className="mt-2 rounded-2xl border border-signal/40 bg-pit/60 p-4">
+              <div className="mb-3 flex items-center justify-between">
+                <p className="text-sm font-semibold">Selecciona el método de pago</p>
                 <button
-                  key={m}
                   type="button"
-                  onClick={() => setMethod(m)}
-                  aria-pressed={method === m}
-                  className={`rounded-full border px-4 py-2 text-sm font-medium transition active:scale-[0.98] ${
-                    method === m
-                      ? 'border-signal bg-signal text-asphalt'
-                      : 'border-line text-chalk hover:border-chalk'
-                  }`}
+                  onClick={() => setChoosingPay(false)}
+                  className="text-xs text-dim transition hover:text-chalk"
                 >
-                  {m}
+                  Cancelar
                 </button>
-              ))}
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                {PAYMENT_METHODS.map((m) => (
+                  <a
+                    key={m}
+                    href={whatsappLink(
+                      orderMessage({
+                        title: product.title,
+                        price: formatMoney(variant?.price ?? product.price),
+                        finish,
+                        method: m,
+                      }),
+                    )}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => setChoosingPay(false)}
+                    className="rounded-full border border-line px-4 py-3 text-center text-sm font-medium text-chalk transition hover:border-signal hover:bg-signal hover:text-asphalt active:scale-[0.98]"
+                  >
+                    {m}
+                  </a>
+                ))}
+              </div>
+              <p className="mt-3 text-center text-xs text-dim">
+                Te llevamos a WhatsApp para confirmar el pago y el envío.
+              </p>
             </div>
-          </fieldset>
-          <a
-            href={whatsappLink(
-              orderMessage({
-                title: product.title,
-                price: formatMoney(variant?.price ?? product.price),
-                finish,
-                method,
-              }),
-            )}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center justify-center gap-2 rounded-full btn-gold px-6 py-4 text-sm font-semibold active:scale-[0.98]"
-          >
-            <WhatsappLogo size={20} weight="bold" />
-            Comprar por WhatsApp
-          </a>
-          <p className="text-center text-xs text-dim">
-            Te atendemos por WhatsApp y te confirmamos el pago y el envío.
-          </p>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setChoosingPay(true)}
+              className="mt-2 flex items-center justify-center gap-2 rounded-full btn-gold px-6 py-4 text-sm font-semibold active:scale-[0.98]"
+            >
+              <ShoppingBagOpen size={18} weight="bold" />
+              Comprar
+            </button>
+          )}
         </div>
       </aside>
     </motion.div>
