@@ -12,6 +12,25 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="theme-color" content="#060607" />
+    <!-- Las imágenes de los tres cuadros empiezan a bajar ya, mientras carga el código 3D -->
+    <script>
+      ;(function () {
+        var small = Math.min(innerWidth, innerHeight) < 700
+        ;['mercedes', 'redbull', 'ferrari'].forEach(function (c) {
+          ;[c + (small ? '-2k' : '-4k'), c + (small ? '-auto' : '-auto-4k'), c + '-vacio']
+            .map(function (n) { return '/cuadros/' + n + '.webp' })
+            .concat(['/cuadros/' + c + '-relieve.png', '/cuadros/' + c + '-sombra.png'])
+            .forEach(function (href) {
+              var l = document.createElement('link')
+              l.rel = 'preload'
+              l.as = 'image'
+              l.href = href
+              l.crossOrigin = 'anonymous' // igual que el cargador de three, para reusar la descarga
+              document.head.appendChild(l)
+            })
+        })
+      })()
+    </script>
     <title>F1 Luxury Edition — Cuadros F1 con luz LED</title>
   </head>
   <body>

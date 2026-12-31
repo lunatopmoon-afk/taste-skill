@@ -199,8 +199,9 @@ function Frames({ products, onActiveChange, onSelect }) {
   return (
     <>
       <Wall timeline={timeline} />
-      <Suspense fallback={null}>
-        {products.map((p, i) => (
+      {/* Cada cuadro aparece apenas sus imágenes están listas, sin esperar a los otros */}
+      {products.map((p, i) => (
+        <Suspense key={p.id} fallback={null}>
           <HangingFrame
             key={p.id}
             product={p}
@@ -213,8 +214,8 @@ function Frames({ products, onActiveChange, onSelect }) {
             timeline={timeline}
             interactive
           />
-        ))}
-      </Suspense>
+        </Suspense>
+      ))}
       <CameraRig total={products.length} spacing={spacing} />
     </>
   )
